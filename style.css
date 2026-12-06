@@ -219,3 +219,13 @@ p a:hover {
 #liveJobs a:hover {
     opacity: 0.9;
 }
+
+#liveJobs:empty {
+    min-height: 260px;
+}
+
+@media (max-width: 600px) {
+    #liveJobs:empty {
+        min-height: 360px;
+    }
+}
