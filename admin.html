@@ -1,0 +1,382 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+.admin-form {
+    max-width: 600px;
+    margin: 30px auto;
+    padding: 25px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px #cccccc;
+}
+
+.admin-form input,
+.admin-form select {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: 1px solid #cccccc;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+.admin-form button {
+    width: 100%;
+    padding: 15px;
+    background: green;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 18px;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<h1>SARKARI JOB ALERT - ADMIN</h1>
+
+<div class="admin-form">
+
+<h2>Add New Vacancy</h2>
+
+<h2>Admin Login</h2>
+
+<form id="loginForm">
+  <input type="email" id="email"
+    placeholder="Enter Email" required>
+
+  <input type="password" id="password"
+    placeholder="Enter Password" required>
+
+  <button type="submit">Login</button>
+</form>
+
+<p id="status"></p>
+
+<button id="logoutBtn" type="button"
+  style="display:none;">Logout</button>
+
+<form id="vacancyForm" style="display:none;">
+
+<input type="text" placeholder="Recruitment Name" required>
+
+<select required>
+<option value="">Select Department</option>
+<option>Indian Army</option>
+<option>SSC</option>
+<option>Railway</option>
+<option>Haryana</option>
+<option>Police</option>
+<option>Other</option>
+</select>
+
+<input type="number" placeholder="Total Vacancy">
+
+<input type="text" placeholder="Qualification">
+
+<input type="text" placeholder="Age Limit">
+
+<input type="text" placeholder="Application Fees">
+
+<label>Last Date</label>
+<input type="date">
+
+<input type="url" placeholder="Notification PDF Link">
+
+<input type="url" placeholder="Apply Online Link">
+
+<button type="submit">Publish Vacancy</button>
+
+
+
+
+
+
+</form>
+<div id="manageSection" style="display:none;">
+
+  <h2>Manage Vacancies</h2>
+
+  <button type="button" id="cancelEdit"
+    style="display:none;">Cancel Edit</button>
+
+  <div id="manageJobs"></div>
+
+</div>
+</div>
+<script type="module">
+import { auth } from "./firebase-config.js";
+
+import {
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+const loginForm = document.getElementById("loginForm");
+const vacancyForm = document.getElementById("vacancyForm");
+const logoutBtn = document.getElementById("logoutBtn");
+const status = document.getElementById("status");
+
+loginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      document.getElementById("email").value,
+      document.getElementById("password").value
+    );
+    loginForm.reset();
+    status.textContent = "Login Successful";
+  } catch (error) {
+    status.textContent = "Login Failed";
+  }
+});
+
+
+const ADMIN_UID = "wb69x36hOKdmzMGVKKw6UvkY9lr1";
+
+onAuthStateChanged(auth, (user) => {
+  const isAdmin = user && user.uid === ADMIN_UID;
+
+  loginForm.style.display = user ? "none" : "block";
+  vacancyForm.style.display = isAdmin ? "block" : "none";
+  logoutBtn.style.display = user ? "block" : "none";
+
+  document.getElementById("manageSection")
+    .style.display = isAdmin ? "block" : "none";
+
+  if (user && !isAdmin) {
+    status.textContent = "Access Denied";
+  }
+});
+
+
+logoutBtn.addEventListener("click", async () => {
+  await signOut(auth);
+  status.textContent = "Logged Out";
+});
+
+
+import { db } from "./firebase-config.js";
+
+import {
+  collection,
+  addDoc,
+  serverTimestamp,
+  doc,
+  updateDoc,
+  deleteDoc,
+  onSnapshot,
+  query,
+  orderBy
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+function resetVacancyEdit() {
+  vacancyForm.reset();
+  delete vacancyForm.dataset.editId;
+
+  vacancyForm.querySelector('button[type="submit"]')
+    .textContent = "Publish Vacancy";
+
+  document.getElementById("cancelEdit")
+    .style.display = "none";
+}
+
+document.getElementById("cancelEdit")
+  .addEventListener("click", resetVacancyEdit);
+
+onAuthStateChanged(auth, (user) => {
+  if (!user || user.uid !== ADMIN_UID) {
+    resetVacancyEdit();
+  }
+});
+
+vacancyForm.addEventListener("submit", async (e) => {
+
+  e.preventDefault();
+
+  if (auth.currentUser?.uid !== ADMIN_UID) {
+    status.textContent = "Access Denied";
+    return;
+  }
+
+  const button = vacancyForm.querySelector('button[type="submit"]');
+
+  const get = (selector) =>
+    vacancyForm.querySelector(selector).value.trim();
+
+  const data = {
+    title: get('[placeholder="Recruitment Name"]'),
+    department: get("select"),
+    vacancy: get('[placeholder="Total Vacancy"]'),
+    qualification: get('[placeholder="Qualification"]'),
+    ageLimit: get('[placeholder="Age Limit"]'),
+    fees: get('[placeholder="Application Fees"]'),
+    lastDate: get('input[type="date"]'),
+    notification: get('[placeholder="Notification PDF Link"]'),
+    applyLink: get('[placeholder="Apply Online Link"]')
+  };
+
+  button.disabled = true;
+
+  try {
+
+    const editId = vacancyForm.dataset.editId;
+
+    if (editId) {
+
+      await updateDoc(doc(db, "jobs", editId), {
+        ...data,
+        updatedAt: serverTimestamp()
+      });
+
+      status.textContent = "Vacancy Updated Successfully";
+
+    } else {
+
+      await addDoc(collection(db, "jobs"), {
+        ...data,
+        createdAt: serverTimestamp()
+      });
+
+      status.textContent = "Vacancy Published Successfully";
+
+    }
+
+    resetVacancyEdit();
+
+  } catch (error) {
+
+    status.textContent = "Failed: " + error.message;
+
+  } finally {
+
+    button.disabled = false;
+
+  }
+
+});
+
+
+const manageJobs = document.getElementById("manageJobs");
+
+let stopManaging = null;
+
+onAuthStateChanged(auth, (user) => {
+
+  if (stopManaging) {
+    stopManaging();
+    stopManaging = null;
+  }
+
+  manageJobs.replaceChildren();
+
+  if (!user || user.uid !== ADMIN_UID) return;
+
+  const jobsQuery = query(
+    collection(db, "jobs"),
+    orderBy("createdAt", "desc")
+  );
+
+  stopManaging = onSnapshot(jobsQuery, (snapshot) => {
+
+    manageJobs.replaceChildren();
+
+    snapshot.forEach((item) => {
+
+      const job = item.data();
+
+      const card = document.createElement("div");
+      card.style.padding = "15px";
+      card.style.margin = "10px 0";
+      card.style.border = "1px solid #ccc";
+      card.style.borderRadius = "8px";
+
+      const title = document.createElement("h3");
+      title.textContent = job.title;
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.textContent = "Delete Vacancy";
+      deleteBtn.style.background = "#dc2626";
+
+      deleteBtn.onclick = async () => {
+
+        if (auth.currentUser?.uid !== ADMIN_UID) return;
+
+        if (!confirm("Delete this vacancy permanently?")) return;
+
+        try {
+          await deleteDoc(doc(db, "jobs", item.id));
+          status.textContent = "Vacancy Deleted Successfully";
+        } catch (error) {
+          status.textContent = "Delete Failed: " + error.message;
+        }
+      };
+
+     
+const editBtn = document.createElement("button");
+
+editBtn.type = "button";
+editBtn.textContent = "Edit Vacancy";
+editBtn.style.background = "#2563eb";
+
+editBtn.onclick = () => {
+
+  if (auth.currentUser?.uid !== ADMIN_UID) return;
+
+  vacancyForm.dataset.editId = item.id;
+
+  vacancyForm.querySelector('[placeholder="Recruitment Name"]').value = job.title || "";
+
+  vacancyForm.querySelector("select").value = job.department || "";
+
+  vacancyForm.querySelector('[placeholder="Total Vacancy"]').value = job.vacancy || "";
+
+  vacancyForm.querySelector('[placeholder="Qualification"]').value = job.qualification || "";
+
+  vacancyForm.querySelector('[placeholder="Age Limit"]').value = job.ageLimit || "";
+
+  vacancyForm.querySelector('[placeholder="Application Fees"]').value = job.fees || "";
+
+  vacancyForm.querySelector('input[type="date"]').value = job.lastDate || "";
+
+  vacancyForm.querySelector('[placeholder="Notification PDF Link"]').value = job.notification || "";
+
+  vacancyForm.querySelector('[placeholder="Apply Online Link"]').value = job.applyLink || "";
+
+  vacancyForm.querySelector('button[type="submit"]').textContent = "Update Vacancy";
+
+  document.getElementById("cancelEdit").style.display = "block";
+
+  vacancyForm.scrollIntoView({ behavior: "smooth" });
+
+};
+
+card.append(title, editBtn, deleteBtn);
+
+      manageJobs.appendChild(card);
+
+    });
+
+  }, (error) => {
+    status.textContent = "Unable to load vacancies";
+    console.error(error);
+  });
+
+});
+
+</script>
+</body>
+</html>

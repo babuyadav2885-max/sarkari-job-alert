@@ -1,17 +1,40 @@
 
 function searchJobs() {
-    let search = document.getElementById("search")
-        .value.toLowerCase().trim();
+  const input = document.getElementById("search");
+  const heading = document.getElementById("jobs");
 
-    let job = document.getElementById("jobs")
-        .nextElementSibling;
+  if (!input || !heading) return;
 
-    while (job && job.tagName === "P") {
-        let text = job.textContent.toLowerCase();
+  const search = input.value.toLowerCase().trim();
 
-        job.style.display = text.includes(search)
-            ? "" : "none";
+  function filter(job) {
+    const text = job.textContent.toLowerCase();
+    job.style.display = text.includes(search)
+      ? "" : "none";
+  }
 
-        job = job.nextElementSibling;
+  let job = heading.nextElementSibling;
+
+  while (job) {
+    if (job.id === "liveJobs") {
+      job.querySelectorAll(".job-update")
+        .forEach(filter);
+    } else if (job.tagName === "P") {
+      filter(job);
+    } else {
+      break;
     }
+
+    job = job.nextElementSibling;
+  }
 }
+
+const liveJobsBox = document.getElementById("liveJobs");
+
+if (liveJobsBox) {
+  new MutationObserver(searchJobs).observe(
+    liveJobsBox, { childList: true }
+  );
+}
+
+

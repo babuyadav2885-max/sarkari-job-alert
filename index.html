@@ -39,7 +39,7 @@
     <hr>
 
    <h2 id="jobs">Latest Jobs</h2>
-
+<div id="liveJobs"></div>
 <p class="job-update">
 
     <strong>UPSC Recruitment 2026</strong>
@@ -72,5 +72,81 @@
 
     <p>This is not an official government website.</p>
 <script src="script.js"></script>
+<script type="module">
+import { db } from "./firebase-config.js";
+
+import {
+  collection,
+  query,
+  orderBy,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const liveJobs = document.getElementById("liveJobs");
+
+const q = query(
+  collection(db, "jobs"),
+  orderBy("createdAt", "desc")
+);
+
+onSnapshot(q, (snapshot) => {
+
+  liveJobs.replaceChildren();
+
+  snapshot.forEach((doc) => {
+
+    const job = doc.data();
+
+    const card = document.createElement("div");
+    card.className = "job-update";
+
+    const title = document.createElement("strong");
+    title.textContent = job.title;
+    card.appendChild(title);
+
+    const details = [
+      ["Department", job.department],
+      ["Total Vacancy", job.vacancy],
+      ["Qualification", job.qualification],
+      ["Age Limit", job.ageLimit],
+      ["Application Fees", job.fees],
+      ["Last Date", job.lastDate]
+    ];
+
+    details.forEach(([label, value]) => {
+      const line = document.createElement("span");
+      line.textContent = label + ": " + (value || "-");
+      line.style.display = "block";
+      card.appendChild(line);
+    });
+
+    function addLink(url, text) {
+      if (!url) return;
+
+      try {
+        const link = new URL(url);
+        if (link.protocol !== "https:") return;
+
+        const a = document.createElement("a");
+        a.href = link.href;
+        a.textContent = text;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        card.appendChild(a);
+      } catch {}
+    }
+
+    addLink(job.notification, "Official Notification");
+    addLink(job.applyLink, "Apply Online");
+
+    liveJobs.appendChild(card);
+  });
+
+}, (error) => {
+  liveJobs.textContent = "Unable to load jobs";
+  console.error(error);
+});
+</script>
+
 </body>
 </html>
