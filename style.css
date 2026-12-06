@@ -200,3 +200,22 @@ p a:hover {
     background: #1565c0;
     margin-top: 15px;
 }
+#liveJobs a {
+    display: block;
+    background: #007bff;
+    color: white !important;
+    padding: 12px;
+    margin-top: 10px;
+    border-radius: 6px;
+    text-align: center;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+#liveJobs a:last-of-type {
+    background: #198754;
+}
+
+#liveJobs a:hover {
+    opacity: 0.9;
+}
