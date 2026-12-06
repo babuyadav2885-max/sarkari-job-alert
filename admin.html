@@ -114,13 +114,18 @@
 </div>
 </div>
 <script type="module">
-import { auth } from "./firebase-config.js";
+
+import { app } from "./firebase-config.js";
 
 import {
+  getAuth,
   signInWithEmailAndPassword,
   onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+const auth = getAuth(app);
+
 
 const loginForm = document.getElementById("loginForm");
 const vacancyForm = document.getElementById("vacancyForm");
