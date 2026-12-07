@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Job Details - Sarkari Job Alert</title>
+
+<link rel="stylesheet" href="style.css">
+
+<style>
+#jobDetails {
+  max-width: 800px;
+  margin: 20px auto;
+  padding: 20px;
+  background: white;
+  color: #222;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+}
+
+#jobDetails a {
+  display: block;
+  padding: 12px;
+  margin-top: 12px;
+  color: white;
+  background: #0056b3;
+  text-align: center;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+#jobDetails a.apply-btn {
+  background: #198754;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Sarkari Job Alert</h1>
+
+<a href="index.html">Back to Home</a>
+
+<div id="jobDetails">Loading Job Details...</div>
+
+<p>This is not an official government website.</p>
+
+<script type="module">
+
+import { db } from "./firebase-config.js";
+
+import {
+  doc,
+  getDoc
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const box = document.getElementById("jobDetails");
+
+const id = new URLSearchParams(window.location.search).get("id");
+
+async function loadJob() {
+
+  if (!id) {
+    box.textContent = "No job selected.";
+    return;
+  }
+
+  try {
+
+    const snapshot = await getDoc(doc(db, "jobs", id));
+
+    if (!snapshot.exists()) {
+      box.textContent = "Job not found.";
+      return;
+    }
+
+    const job = snapshot.data();
+
+    if ((job.postType || "vacancy") !== "vacancy") {
+      box.textContent = "Vacancy not found.";
+      return;
+    }
+
+    document.title = job.title + " - Sarkari Job Alert";
+
+    box.replaceChildren();
+
+    const title = document.createElement("h2");
+    title.textContent = job.title;
+    box.appendChild(title);
+
+    function addDetail(label, value) {
+      const p = document.createElement("p");
+      p.textContent = label + ": " + (value || "Not specified");
+      box.appendChild(p);
+    }
+
+    addDetail("Department", job.department);
+    addDetail("Total Vacancy", job.vacancy);
+    addDetail("Qualification", job.qualification);
+    addDetail("Age Limit", job.ageLimit);
+    addDetail("Application Fees", job.fees);
+    addDetail("Last Date", job.lastDate);
+
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date());
+
+    const lastDate = job.lastDate || "";
+    const expired = lastDate && lastDate < today;
+
+    const status = document.createElement("h3");
+
+    status.textContent = !lastDate
+      ? "Check Official Notification"
+      : expired
+      ? "Application Closed"
+      : lastDate === today
+      ? "Last Date Today"
+      : "Application Open";
+
+    status.style.color = !lastDate
+      ? "#555"
+      : expired
+      ? "#b91c1c"
+      : lastDate === today
+      ? "#a65300"
+      : "#198754";
+
+    box.appendChild(status);
+
+    function addLink(url, label, className) {
+
+      if (!url) return;
+
+      try {
+        const safeUrl = new URL(url);
+
+        if (safeUrl.protocol !== "https:") return;
+
+        const a = document.createElement("a");
+        a.href = safeUrl.href;
+        a.textContent = label;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.className = className || "";
+
+        box.appendChild(a);
+
+      } catch {
+        return;
+      }
+    }
+
+    addLink(job.notification, "Official Notification");
+
+    if (!expired) {
+      addLink(job.applyLink, "Apply Online", "apply-btn");
+    }
+
+  } catch (error) {
+    box.textContent = "Unable to load job details.";
+    console.error(error);
+  }
+}
+
+loadJob();
+
+</script>
+</body>
+</html>

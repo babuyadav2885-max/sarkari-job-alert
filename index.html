@@ -144,8 +144,47 @@ if ((job.postType || "vacancy") !== "vacancy") return;
       } catch {}
     }
 
-    addLink(job.notification, "Official Notification");
-    addLink(job.applyLink, "Apply Online");
+    const today = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Kolkata",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit"
+}).format(new Date());
+
+const lastDate = job.lastDate || "";
+const expired = lastDate && lastDate < today;
+
+const jobStatus = document.createElement("p");
+
+jobStatus.style.fontWeight = "bold";
+
+if (!lastDate) {
+  jobStatus.textContent = "Check Official Notification";
+  jobStatus.style.color = "gray";
+} else if (expired) {
+  jobStatus.textContent = "Application Closed";
+  jobStatus.style.color = "red";
+} else if (lastDate === today) {
+  jobStatus.textContent = "Last Date Today";
+  jobStatus.style.color = "orange";
+} else {
+  jobStatus.textContent = "Application Open";
+  jobStatus.style.color = "green";
+}
+
+card.appendChild(jobStatus);
+const detailsLink = document.createElement("a");
+
+detailsLink.href = "job-details.html?id=" + encodeURIComponent(doc.id);
+
+detailsLink.textContent = "View Full Details";
+
+card.appendChild(detailsLink);
+addLink(job.notification, "Official Notification");
+
+if (!expired) {
+  addLink(job.applyLink, "Apply Online");
+}
 
     liveJobs.appendChild(card);
   });
