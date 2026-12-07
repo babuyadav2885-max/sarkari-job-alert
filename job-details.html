@@ -161,7 +161,48 @@ async function loadJob() {
     if (!expired) {
       addLink(job.applyLink, "Apply Online", "apply-btn");
     }
+const shareTitle = document.createElement("h3");
+shareTitle.textContent = "Share This Job";
+box.appendChild(shareTitle);
 
+const shareUrl = new URL(
+  "https://babuyadav2885-max.github.io/sarkari-job-alert/job-details.html"
+);
+
+shareUrl.searchParams.set("id", id);
+
+const jobUrl = shareUrl.href;
+
+const shareText = job.title + "\n" + jobUrl;
+
+addLink(
+  "https://wa.me/?text=" + encodeURIComponent(shareText),
+  "Share on WhatsApp",
+  "apply-btn"
+);
+
+addLink(
+  "https://t.me/share/url?url=" +
+  encodeURIComponent(jobUrl) +
+  "&text=" + encodeURIComponent(job.title),
+  "Share on Telegram"
+);
+
+const copyBtn = document.createElement("button");
+
+copyBtn.textContent = "Copy Job Link";
+copyBtn.style.cssText = "width:100%;padding:12px;margin-top:12px;cursor:pointer;border-radius:6px;";
+
+copyBtn.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(jobUrl);
+    copyBtn.textContent = "Link Copied!";
+  } catch {
+    window.prompt("Copy this link:", jobUrl);
+  }
+};
+
+box.appendChild(copyBtn);
   } catch (error) {
     box.textContent = "Unable to load job details.";
     console.error(error);
