@@ -46,7 +46,7 @@
 
 <div class="admin-form">
 
-<h2>Add New Vacancy</h2>
+<h2>Add new vacancy</h2>
 
 <h2>Admin Login</h2>
 
@@ -66,35 +66,47 @@
   style="display:none;">Logout</button>
 
 <form id="vacancyForm" style="display:none;">
+<label for="postType">Select Post Type</label>
 
+<select id="postType" required>
+    <option value="vacancy">Latest Vacancy</option>
+    <option value="admit-card">Admit Card</option>
+    <option value="result">Exam Result</option>
+    <option value="syllabus">Syllabus</option>
+    <option value="answer-key">Answer Key</option>
+</select>
 <input type="text" placeholder="Recruitment Name" required>
 
-<select required>
-<option value="">Select Department</option>
-<option>Indian Army</option>
-<option>SSC</option>
-<option>Railway</option>
-<option>Haryana</option>
-<option>Police</option>
-<option>Other</option>
+<select id="department" required>
+  <option value="">Select Department</option>
+  <option>Indian Army</option>
+  <option>SSC</option>
+  <option>Railway</option>
+  <option>Haryana</option>
+  <option>Police</option>
+  <option>Other</option>
 </select>
 
-<input type="number" placeholder="Total Vacancy">
+<div id="vacancyFields">
 
-<input type="text" placeholder="Qualification">
+  <input type="number" placeholder="Total Vacancy">
 
-<input type="text" placeholder="Age Limit">
+  <input type="text" placeholder="Qualification">
 
-<input type="text" placeholder="Application Fees">
+  <input type="text" placeholder="Age Limit">
 
-<label>Last Date</label>
-<input type="date">
+  <input type="text" placeholder="Application Fees">
+
+  <label>Last Date</label>
+  <input type="date">
+
+</div>
 
 <input type="url" placeholder="Notification PDF Link">
 
 <input type="url" placeholder="Apply Online Link">
 
-<button type="submit">Publish Vacancy</button>
+<button type="submit">publish post</button>
 
 
 
@@ -104,7 +116,7 @@
 </form>
 <div id="manageSection" style="display:none;">
 
-  <h2>Manage Vacancies</h2>
+  <h2>Manage All Posts</h2>
 
   <button type="button" id="cancelEdit"
     style="display:none;">Cancel Edit</button>
@@ -189,10 +201,10 @@ import {
 
 function resetVacancyEdit() {
   vacancyForm.reset();
-  delete vacancyForm.dataset.editId;
+ delete vacancyForm.dataset.editId;
 
   vacancyForm.querySelector('button[type="submit"]')
-    .textContent = "Publish Vacancy";
+    .textContent = "publish post";
 
   document.getElementById("cancelEdit")
     .style.display = "none";
@@ -218,12 +230,15 @@ vacancyForm.addEventListener("submit", async (e) => {
 
   const button = vacancyForm.querySelector('button[type="submit"]');
 
-  const get = (selector) =>
-    vacancyForm.querySelector(selector).value.trim();
+  const get = (selector) => {
+  const field = vacancyForm.querySelector(selector);
+  return field.disabled ? "" : field.value.trim();
+};
 
   const data = {
     title: get('[placeholder="Recruitment Name"]'),
-    department: get("select"),
+    postType: get("#postType"),
+department: get("#department"),
     vacancy: get('[placeholder="Total Vacancy"]'),
     qualification: get('[placeholder="Qualification"]'),
     ageLimit: get('[placeholder="Age Limit"]'),
@@ -246,7 +261,7 @@ vacancyForm.addEventListener("submit", async (e) => {
         updatedAt: serverTimestamp()
       });
 
-      status.textContent = "Vacancy Updated Successfully";
+     status.textContent = "Post Updated Successfully";
 
     } else {
 
@@ -255,7 +270,7 @@ vacancyForm.addEventListener("submit", async (e) => {
         createdAt: serverTimestamp()
       });
 
-      status.textContent = "Vacancy Published Successfully";
+      status.textContent = "Post Published Successfully";;
 
     }
 
@@ -313,18 +328,18 @@ onAuthStateChanged(auth, (user) => {
 
       const deleteBtn = document.createElement("button");
       deleteBtn.type = "button";
-      deleteBtn.textContent = "Delete Vacancy";
+      deleteBtn.textContent = "delete post";
       deleteBtn.style.background = "#dc2626";
 
       deleteBtn.onclick = async () => {
 
         if (auth.currentUser?.uid !== ADMIN_UID) return;
 
-        if (!confirm("Delete this vacancy permanently?")) return;
+       if (!confirm("Delete this post permanently?")) return;
 
         try {
           await deleteDoc(doc(db, "jobs", item.id));
-          status.textContent = "Vacancy Deleted Successfully";
+          status.textContent = "Post Deleted Successfully";
         } catch (error) {
           status.textContent = "Delete Failed: " + error.message;
         }
@@ -334,7 +349,7 @@ onAuthStateChanged(auth, (user) => {
 const editBtn = document.createElement("button");
 
 editBtn.type = "button";
-editBtn.textContent = "Edit Vacancy";
+editBtn.textContent = "edit post";
 editBtn.style.background = "#2563eb";
 
 editBtn.onclick = () => {
@@ -345,7 +360,9 @@ editBtn.onclick = () => {
 
   vacancyForm.querySelector('[placeholder="Recruitment Name"]').value = job.title || "";
 
-  vacancyForm.querySelector("select").value = job.department || "";
+ vacancyForm.querySelector("#postType").value = job.postType || "vacancy";
+syncVacancyFields();
+vacancyForm.querySelector("#department").value = job.department || "";
 
   vacancyForm.querySelector('[placeholder="Total Vacancy"]').value = job.vacancy || "";
 
@@ -361,7 +378,7 @@ editBtn.onclick = () => {
 
   vacancyForm.querySelector('[placeholder="Apply Online Link"]').value = job.applyLink || "";
 
-  vacancyForm.querySelector('button[type="submit"]').textContent = "Update Vacancy";
+  vacancyForm.querySelector('button[type="submit"]').textContent = "update post";
 
   document.getElementById("cancelEdit").style.display = "block";
 
@@ -381,7 +398,27 @@ card.append(title, editBtn, deleteBtn);
   });
 
 });
+function syncVacancyFields() {
+  const isVacancy =
+    document.getElementById("postType").value === "vacancy";
 
+  const fields = document.getElementById("vacancyFields");
+
+  fields.style.display = isVacancy ? "block" : "none";
+
+  fields.querySelectorAll("input").forEach(input => {
+    input.disabled = !isVacancy;
+  });
+}
+
+document.getElementById("postType")
+  .addEventListener("change", syncVacancyFields);
+
+vacancyForm.addEventListener("reset", () => {
+  queueMicrotask(syncVacancyFields);
+});
+
+syncVacancyFields();
 </script>
 </body>
 </html>

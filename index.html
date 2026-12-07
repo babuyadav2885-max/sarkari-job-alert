@@ -104,7 +104,7 @@ onSnapshot(q, (snapshot) => {
   snapshot.forEach((doc) => {
 
     const job = doc.data();
-
+if ((job.postType || "vacancy") !== "vacancy") return;
     const card = document.createElement("div");
     card.className = "job-update";
 
